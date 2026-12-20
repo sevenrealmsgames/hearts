@@ -25,10 +25,15 @@ L.bond=(S,a,b)=>S.bonds[key(a,b)]||0;
 L.tie=(S,a,b)=>{const A=S.people[a],B=S.people[b],n=L.bond(S,a,b);if(A.sp===b)return'wed';if(S.sweet[key(a,b)])return'sweet';if(A.ma===b||A.pa===b||B.ma===a||B.pa===a)return'kin';if(n>=L.BEST)return'best';if(n>=L.FRIEND)return'friend';return A.s===B.s?'kin':''};
 /* ---- a hand: the cards, and three wishes that can certainly be granted ---- */
 L.newHand=S=>{const first=S.played<2,lay=first?[5,0][S.played]:null,{g,way}=R.deal((S.seed*31+S.played*7919+S.year)>>>0,first?1:.85,lay);const seen=new Set,o=[];
- for(const[x,y]of R.meetings(g,way)){const a=S.deck[x],b=S.deck[y],k=key(a,b);if(seen.has(k))continue;seen.add(k);const A=S.people[a],B=S.people[b],n=L.bond(S,a,b);let v=L.rnd(S)*1.6;
-  if(S.rows&&S.rows[k])v+=6;else if(S.sweet[k])v+=n>=L.ASK-3?7:5;else if(L.spark(S,a,b))v+=3+Math.min(2,n*.5);else if(A.sp===b)v+=.6;else if(A.ma===b||A.pa===b||B.ma===a||B.pa===a)v+=1.6;else if(n>=2&&n<L.FRIEND)v+=2.2;else if(Math.abs(A.r-B.r)===12)v+=2.4;else if(n>=L.BEST)v-=1;if(S.wait[k]>S.played)v-=5;o.push({a,b,v})}
- o.sort((p,q)=>q.v-p.v);const w=[],busy={};for(const q of o){if(w.length===3)break;if((busy[q.a]||0)+(busy[q.b]||0)>0)continue;busy[q.a]=busy[q.b]=1;w.push({a:q.a,b:q.b,t:wish(S,q.a,q.b),done:false})}
- return{g,wishes:w,met:[],lay:R.LAYOUTS[g.lay].name}};
+ for(const[x,y]of R.meetings(g,way)){const a=S.deck[x],b=S.deck[y],k=key(a,b);if(seen.has(k))continue;seen.add(k);o.push({a,b,v:L.hope(S,a,b)})}
+ return{g,wishes:L.three(S,o),met:[],lay:R.LAYOUTS[g.lay].name}};
+/* how much the village would like these two to meet today */
+L.hope=(S,a,b)=>{const k=key(a,b),A=S.people[a],B=S.people[b],n=L.bond(S,a,b);let v=L.rnd(S)*1.6;
+  if(S.rows&&S.rows[k])v+=6;else if(S.sweet[k])v+=n>=L.ASK-3?7:5;else if(L.spark(S,a,b))v+=3+Math.min(2,n*.5);else if(A.sp===b)v+=.6;else if(A.ma===b||A.pa===b||B.ma===a||B.pa===a)v+=1.6;else if(n>=2&&n<L.FRIEND)v+=2.2;else if(Math.abs(A.r-B.r)===12)v+=2.4;else if(n>=L.BEST)v-=1;if(S.wait[k]>S.played)v-=5;return v};
+L.three=(S,o)=>{o.sort((p,q)=>q.v-p.v);const w=[],busy={};for(const q of o){if(w.length===3)break;if((busy[q.a]||0)+(busy[q.b]||0)>0)continue;busy[q.a]=busy[q.b]=1;w.push({a:q.a,b:q.b,t:wish(S,q.a,q.b),done:false})}return w};
+/* a day with one of the other solitaires. The wishes are for people who could meet in that game */
+L.newGame=(S,g)=>{const o=[],k=g.k;for(let x=0;x<52;x++)for(let y=x+1;y<52;y++){const p=x%13,q=y%13,d=Math.abs(p-q),r=(x<26)===(y<26);if(k==='pyramid'?p+q===11:k==='peaks'?d===1||d===12:k==='spider'?d===1:d===1&&!r)o.push({a:S.deck[x],b:S.deck[y],v:L.hope(S,S.deck[x],S.deck[y])})}return{g,kind:k,wishes:L.three(S,o),met:[]}};
+L.grant=(S,a,b)=>fresh(S,'grant',W.GRANT,a,b);L.homeward=(S,a)=>fresh(S,'homeward',W.HOMEWARD,a);L.one=(S,k,list)=>fresh(S,k,list);
 function wish(S,a,b){const A=S.people[a],B=S.people[b],n=L.bond(S,a,b),t=L.tie(S,a,b),k=key(a,b),say=(x,p=a,q=b)=>L.fill(S,x,p,q);
  if(S.rows&&S.rows[k])return say(pick(S,W.MAKEUP));
  if(t==='sweet')return say(n>=L.ASK-3?'{a} has something to ask {b}.':pick(S,['{a} hopes to bump into {b}. Again.','{a} would like to see {b}, for no reason at all.','{a} has {a.gift} for {b}.']));if(L.spark(S,a,b))return say(pick(S,['{a} would like to get to know {b}.','{a} noticed {b} across the green.','{a} wonders if {b} likes {a.of}.']));
@@ -41,7 +46,7 @@ L.line=(S,a,b)=>{if(L.cross(S,a,b))return fresh(S,'say-row',W.SAY.row,a,b);const
 /* picks words that haven't been used for the longest time, so stories don't repeat */
 function fresh(S,k,list,a,b,c){const u=S.used[k]=S.used[k]||[];let i=[...list.keys()].filter(q=>!u.includes(q));if(!i.length){S.used[k]=u.slice(-Math.max(1,list.length>>1));i=[...list.keys()].filter(q=>!S.used[k].includes(q))}const q=pick(S,i);S.used[k].push(q);return L.fill(S,list[q],a,b,c)}
 /* ---- the end of a hand: what came of it. Gives the stories to tell; one may ask the player a question ---- */
-L.endHand=(S,H)=>{const out=[],seen={},clear=!H.g.left;S.stats.met+=H.met.length;if(clear)S.stats.cleared++;for(const[a,b]of H.met){const k=key(a,b);seen[k]=seen[k]||{a,b,n:0};seen[k].n++}for(const w of H.wishes)if(w.done){const k=key(w.a,w.b);if(seen[k])seen[k].n+=2;S.stats.wishes++}
+L.endHand=(S,H)=>{const out=[],seen={},clear=H.won!=null?H.won:!H.g.left;S.stats.met+=H.met.length;if(clear)S.stats.cleared++;for(const[a,b]of H.met){const k=key(a,b);seen[k]=seen[k]||{a,b,n:0};if(!H.kind||H.kind==='green'||!seen[k].n)seen[k].n++}for(const w of H.wishes)if(w.done){const k=key(w.a,w.b);if(seen[k])seen[k].n+=2;S.stats.wishes++}
  const told=new Set,tell=(kind,a,b,text,more)=>{out.push({kind,a,b,text,...more});told.add(a);told.add(b)},note=(kind,a,b,text)=>{S.log.push({y:S.year,h:S.hand,k:kind,a,b,t:text})},rest=[];
  for(const k in seen){const{a,b,n}=seen[k],was=S.bonds[k]||0,now=S.bonds[k]=was+n,A=S.people[a],B=S.people[b],kids=A.r<6&&B.r<6;
   if(S.rows&&S.rows[k]){const r=S.rows[k];r.n-=n;if(r.n<=0||H.wishes.some(w=>w.done&&key(w.a,w.b)===k)){delete S.rows[k];const t=kids?fresh(S,'mendkids',W.MENDKIDS,a,b):fresh(S,'mend',W.MEND,a,b);tell('mend',a,b,t);note('mend',a,b,t)}continue}
@@ -51,6 +56,9 @@ L.endHand=(S,H)=>{const out=[],seen={},clear=!H.g.left;S.stats.met+=H.met.length
   else if(was<L.BEST&&now>=L.BEST&&!kids&&A.r&&B.r&&A.sp!==b&&!S.sweet[k]){const t=fresh(S,'best',W.TALE.best,a,b);rest.push([4,'best',a,b,t]);note('best',a,b,t);continue}
   let d='any',x=a,y=b;if(A.r===0&&B.r===0)continue;if(A.r===0||B.r===0){d='baby';if(A.r===0)[x,y]=[b,a]}else if(A.sp===b)d='wed';else if(kids)d='kids';else if(L.tie(S,a,b)==='kin'){d='kin';if(B.r>A.r)[x,y]=[b,a]}else if(A.r>10&&B.r>10)d='elder';else if((A.r<6)!==(B.r<6)){d='mixed';if(B.r>A.r)[x,y]=[b,a]}rest.push([L.rnd(S)*2+(H.wishes.some(w=>w.done&&key(w.a,w.b)===k)?1.5:0),'',x,y,d])}
  drama(S,seen,told,tell,note);
+ // one very small triumph every day, reported as national news
+ {const c=[];for(const k in seen){const{a,b}=seen[k],A=S.people[a],B=S.people[b];if(told.has(a)||told.has(b)||L.cross(S,a,b))continue;const[x,y]=A.r===0?[b,a]:B.r===0?[a,b]:L.rnd(S)<.5?[a,b]:[b,a],X=S.people[x],Y=S.people[y],t=Y.r===0?X.r>=L.GROWN?'baby':'':X.r<6?Y.r<6?'kids':'':X.sp===y?'wed':X.r>=10&&L.rnd(S)<.6?'elder':'any';if(t)c.push([x,y,t])}
+  if(c.length){const[x,y,t]=pick(S,c),s=fresh(S,'win-'+t,W.WIN[t],x,y);rest.push([2.6+L.rnd(S),'win',x,y,s])}}
  rest.sort((p,q)=>q[0]-p[0]);const want=out.length>2?out.length:3;for(const[,kind,a,b,t]of rest){if(out.length>=want)break;if(told.has(a)||told.has(b))continue;tell(kind||t,a,b,kind?t:fresh(S,t,W.TALE[t],a,b))}
  S.hand++;S.played++;return{stories:out,clear,wishes:H.wishes.filter(w=>w.done).length}};
 L.answer=(S,a,b,yes)=>{const k=key(a,b);if(!yes){S.wait[k]=S.played+3;return fresh(S,'later',W.TALE.later,a,b)}S.people[a].sp=b;S.people[b].sp=a;delete S.sweet[k];for(const q in S.sweet)if(q.split('-').some(i=>+i===a||+i===b))delete S.sweet[q];S.stats.wed++;const t=fresh(S,'yes',W.TALE.yes,a,b)+' '+L.moveIn(S,a,b);S.log.push({y:S.year,h:S.hand-1,k:'wed',a,b,t});return t};
