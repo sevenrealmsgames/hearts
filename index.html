@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hearts of the Fifty-Two</title><meta name="description" content="Solitaire where every card is somebody in your village, and every card you play lets two of them meet.">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Seven Realms Games"><meta property="og:title" content="Hearts of the Fifty-Two"><meta property="og:description" content="Solitaire where every card is somebody in your village. Tap to play."><meta property="og:url" content="https://sevenrealmsgames.github.io/hearts/"><meta property="og:image" content="https://sevenrealmsgames.github.io/hearts/share.jpg"><meta property="og:image:width" content="600"><meta property="og:image:height" content="600"><meta name="twitter:card" content="summary_large_image">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Hearts 52">
+<meta name="theme-color" content="#21463d"><link rel="icon" href="icons/icon-192.png"><link rel="apple-touch-icon" href="icons/icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"></head>
+<body data-screen="home">
+<main id="app">
+ <section id="scene" aria-label="The village green"><div id="world"><img id="view" alt=""><div id="folk"></div></div>
+  <div id="plate"><b id="vname"></b><span id="when"></span></div><button id="menu" class="round" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <p id="line" role="status"></p></section>
+ <section id="home"><button class="gold" id="play"></button><div class="pair"><button id="album">Family album</button><button id="how">How to play</button></div></section>
+ <section id="table" aria-label="The cards"><div id="cards"></div><div id="foot"><button id="undo">Undo</button><button id="hint">Hint</button><button id="leave">Village</button></div><div id="wishes" aria-label="Today's wishes"></div></section>
+</main>
+<div id="sheet" hidden><div id="page" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<script src="js/rules.js"></script><script src="js/words.js"></script><script src="js/cast.js"></script><script src="js/life.js"></script><script src="js/sound.js"></script><script src="js/have.js"></script><script src="js/scene.js"></script><script src="js/ui.js"></script>
+</body></html>
