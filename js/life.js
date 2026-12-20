@@ -33,7 +33,7 @@ function wish(S,a,b){const A=S.people[a],B=S.people[b],n=L.bond(S,a,b),t=L.tie(S
  if(S.rows&&S.rows[k])return say(pick(S,W.MAKEUP));
  if(t==='sweet')return say(n>=L.ASK-3?'{a} has something to ask {b}.':pick(S,['{a} hopes to bump into {b}. Again.','{a} would like to see {b}, for no reason at all.','{a} has {a.gift} for {b}.']));if(L.spark(S,a,b))return say(pick(S,['{a} would like to get to know {b}.','{a} noticed {b} across the green.','{a} wonders if {b} likes {a.of}.']));
  if(t==='wed')return say('{a} would like a walk with {b}.');const[o,y]=A.r>B.r?[a,b]:[b,a];if(Math.abs(A.r-B.r)===12)return say('{a} would like to hold little {b}.',o,y);if(A.ma===b||A.pa===b||B.ma===a||B.pa===a)return say(pick(S,['{a} would like an hour with {b}.','{b} misses {a}.']),o,y);
- if(A.r<6&&B.r<6)return say(pick(S,['{a} wants to play with {b}.','{a} has something to show {b}. It might be alive.']));return say(pick(S,['{a} would like a chat with {b}.','{a} owes {b} a visit.','{a} wants to show {b} {a.his} {a.of1}.','{a} hasn\'t seen {b} for a while.']))}
+ if(A.r<6&&B.r<6)return say(pick(S,['{a} wants to play with {b}.','{a} has a very shiny stone to show {b}.']));return say(pick(S,['{a} would like a chat with {b}.','{a} owes {b} a visit.','{a} wants to show {b} {a.his} {a.of1}.','{a} hasn\'t seen {b} for a while.']))}
 L.met=(S,H,cards)=>{const a=S.deck[cards[0]],b=S.deck[cards[1]];H.met.push([a,b]);const w=H.wishes.find(q=>!q.done&&key(q.a,q.b)===key(a,b));if(w)w.done=H.met.length;return{a,b,wish:w||null}};
 L.unmet=H=>{const n=H.met.length;H.met.pop();for(const w of H.wishes)if(w.done===n)w.done=false};
 /* one line about two people who have just met */
