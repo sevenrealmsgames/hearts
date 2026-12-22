@@ -76,5 +76,5 @@ G.tap=(g,a,i)=>{const A=G.AT[g.k],P=g.p[a],n=P.length;if(A.spots||!n)return null
  for(const b of A.cols)if(G.can(g,a,i,b)){const T=g.p[b],t=top(T);c.push([t==null?0:10+(g.k==='spider'&&same(g,P[i],t)?5:0)+T.length*.01,b])}if(A.cells&&A.cols.includes(a)&&i===n-1){const f=A.cells.find(q=>!g.p[q].length);if(f!=null)c.push([1,f])}
  if(c.length&&!(i===0&&A.cols.includes(a)&&Math.max(...c.map(q=>q[0]))<10)){c.sort((x,y)=>y[0]-x[0]);return{a,i,b:c[0][1]}}return null};
 /* A deal we know can be won. which: any number; ease 0 (easiest) to 1 */
-G.good=(k,which,lv=1,ease=null)=>{const L=(D[k]||{})[k==='spider'?lv:1]||[];if(!L.length)return G.deal(k,which%100000+1,lv,which%8);const n=ease==null?L.length:Math.max(1,Math.ceil(L.length*ease));return G.deal(k,L[which%n],lv,(which/n|0)%8)};
+G.good=(k,which,lv=1,ease=null)=>{const L=(D[k]||{})[k==='spider'||k==='klondike'?lv:1]||[];if(!L.length)return G.deal(k,which%100000+1,lv,which%8);const n=ease==null?L.length:Math.max(1,Math.ceil(L.length*ease));return G.deal(k,L[which%n],lv,(which/n|0)%8)};
 if(N)module.exports=G;root.Games=G})(typeof window!=='undefined'?window:globalThis);

@@ -58,7 +58,7 @@ L.endHand=(S,H)=>{const out=[],seen={},clear=H.won!=null?H.won:!H.g.left;S.stats
  drama(S,seen,told,tell,note);
  // one very small triumph every day, reported as national news
  {const c=[];for(const k in seen){const{a,b}=seen[k],A=S.people[a],B=S.people[b];if(told.has(a)||told.has(b)||L.cross(S,a,b))continue;const[x,y]=A.r===0?[b,a]:B.r===0?[a,b]:L.rnd(S)<.5?[a,b]:[b,a],X=S.people[x],Y=S.people[y],t=Y.r===0?X.r>=L.GROWN?'baby':'':X.r<6?Y.r<6?'kids':'':X.sp===y?'wed':X.r>=10&&L.rnd(S)<.6?'elder':'any';if(t)c.push([x,y,t])}
-  if(c.length){const[x,y,t]=pick(S,c),s=fresh(S,'win-'+t,W.WIN[t],x,y);rest.push([2.6+L.rnd(S),'win',x,y,s])}}
+  if(c.length){const[x,y,t]=pick(S,c),s=fresh(S,'win-'+t,W.WIN[t],x,y);rest.push([2.6+L.rnd(S),'win',x,y,s]);S.stats.wins=(S.stats.wins||0)+1}}
  rest.sort((p,q)=>q[0]-p[0]);const want=out.length>2?out.length:3;for(const[,kind,a,b,t]of rest){if(out.length>=want)break;if(told.has(a)||told.has(b))continue;tell(kind||t,a,b,kind?t:fresh(S,t,W.TALE[t],a,b))}
  S.hand++;S.played++;return{stories:out,clear,wishes:H.wishes.filter(w=>w.done).length}};
 L.answer=(S,a,b,yes)=>{const k=key(a,b);if(!yes){S.wait[k]=S.played+3;return fresh(S,'later',W.TALE.later,a,b)}S.people[a].sp=b;S.people[b].sp=a;delete S.sweet[k];for(const q in S.sweet)if(q.split('-').some(i=>+i===a||+i===b))delete S.sweet[q];S.stats.wed++;const t=fresh(S,'yes',W.TALE.yes,a,b)+' '+L.moveIn(S,a,b);S.log.push({y:S.year,h:S.hand-1,k:'wed',a,b,t});return t};

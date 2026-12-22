@@ -32,7 +32,7 @@ const no=(c,t)=>{const e=els.get(c);if(e){e.classList.remove('no');e.offsetWidth
 /* plays a move and tells the village about it */
 T.play=(m,quiet)=>{const q=g(),A=G.AT[q.k],mover=m.i!=null?q.p[m.a][m.i]:null,e=G.play(q,m);if(!e)return false;picked=null;const s=q.steps.at(-1);Sound.card();
  if(e.home===13){if(e.met)s.m=U.meet(e.met,true);U.say(U.column());Sound.wish()}else if(e.met)s.m=U.meet(e.met);else if(e.home&&!quiet)U.homeward(mover%52);else if(!quiet)U.quiet(m,mover);
- T.draw();U.keep();if(G.won(q)){timer=setTimeout(()=>U.over('clear'),900);return true}
+ T.draw();U.keep();if(G.won(q)){timer=setTimeout(()=>T.party(()=>U.over('clear')),450);return true}
  const a=G.auto(q);if(a){clearTimeout(timer);timer=setTimeout(()=>{if(U.H()&&g()===q){const b=G.auto(q);b&&T.play(b,true)}},quiet?110:420)}else if(G.stuck(q)){clearTimeout(timer);timer=setTimeout(()=>{if(U.H()&&g()===q&&G.stuck(q))U.over('stuck')},900)}return true};
 const behind=c=>no(c,`${who(c).n} is still behind somebody.`);
 function tap(c){const q=g(),A=G.AT[q.k],[p,i]=loc.get(c)||[];if(p==null)return;const n=q.p[p].length;
@@ -48,10 +48,18 @@ addEventListener('pointermove',e=>{if(!pull)return;const dx=e.clientX-pull.x,dy=
 const drop=()=>{if(!pull)return;const d=pull;pull=null;if(!d.on||!U.on())return;held=performance.now();const q=g(),f=d.L[0],w=geo.at[d.p].w,x=parseFloat(f.el.style.left)+w/2,y=parseFloat(f.el.style.top)+w*.6;d.L.forEach(z=>{z.el.classList.remove('lift');z.el.style.removeProperty('z-index')});
  const c=[];q.p.forEach((a,p)=>{const s=geo.at[p];if(!s||p===d.p||!G.can(q,d.p,d.i,p))return;const last=a.length?els.get(a.at(-1)):null,ty=(last?parseFloat(last.style.top):s.y)+s.w*.6,dx=Math.abs(x-s.x-s.w/2),dy=Math.abs(y-ty);if(dx<s.w*.95&&dy<s.w*2)c.push([dx+dy*.5,p])});c.sort((a,b)=>a[0]-b[0]);if(!c.length||!T.play({a:d.p,i:d.i,b:c[0][1]})){T.draw();Sound.no();U.say(`${who(d.c).n} doesn't fit there.`)}};
 addEventListener('pointerup',drop);addEventListener('pointercancel',()=>{if(pull&&pull.on&&U.on()){pull=null;T.draw()}pull=null});
-$('cards').addEventListener('click',e=>{if(!U.on()||performance.now()-held<120)return;const b=e.target.closest('.card');if(b)return tap(+b.dataset.c);const s=e.target.closest('.slot');if(s&&+s.dataset.p===0&&G.AT[g().k].stock===0)stock()});
+let lastTap=-999;$('cards').addEventListener('click',e=>{if(!U.on()||performance.now()-held<120)return;const b=e.target.closest('.card');if(b){const now=performance.now();if(now-lastTap<330)return;lastTap=now;return tap(+b.dataset.c)}const s=e.target.closest('.slot');if(s&&+s.dataset.p===0&&G.AT[g().k].stock===0)stock()});
 T.undo=()=>{const s=G.undo(g());if(!s)return;clearTimeout(timer);picked=null;if(s.m)U.unmeet();Sound.card();U.say('');T.draw();U.keep()};
 T.again=()=>{while(g().steps.length){const s=G.undo(g());if(s.m)U.unmeet()}clearTimeout(timer);picked=null;U.say('From the top.');T.draw();U.keep()};
 const tip=e=>{if(!e)return;e.classList.remove('tip');e.offsetWidth;e.classList.add('tip')};
 T.hint=()=>{const q=g(),m=G.hint(q),A=G.AT[q.k];if(!m)return U.say('You could take some moves back.');if(m.a===0)return U.say(q.k==='spider'?'Deal another row from the pack.':'Try the next card in the pack.'),tip(els.get(q.p[0].at(-1)));if(m.all)return U.say('Turn the pack over and go through it again.'),tip(slots.get(0));const c=q.p[m.a][m.i],t=q.p[m.b].at(-1),n=who(c).n;U.say((A.home||[]).includes(m.b)?`${n} could go home.`:m.b===A.gone?`${n} is thirteen all alone, and can go.`:(A.cells||[]).includes(m.b)?`${n} could wait in the porch.`:t==null?`${n} could start an empty column.`:`${n} would get on with ${who(t).n}.`);q.p[m.a].slice(m.i).forEach(x=>tip(els.get(x)));if(t!=null)tip(els.get(t))};
 T.tops=()=>{const q=g(),A=G.AT[q.k],o=(A.cols||[A.waste,...A.spots]).filter(p=>q.p[p]&&q.p[p].length&&(!A.spots||G.open(q,p))).map(p=>q.p[p].at(-1)%52);return[...new Set(o)]};
-T.pack=()=>{if(G.AT[g().k].stock===0)stock()};T.els=els;T.loc=loc;return T}})();
+T.pack=()=>{if(G.AT[g().k].stock===0)stock()};/* when the game is won, every card bounces off the table, as cards always have */
+T.party=done=>{const b=$('table').getBoundingClientRect(),list=[...els.values()].filter(e=>e.isConnected).reverse(),fly=[];let t0=null,end=false;U.bunting();Sound.bells&&Sound.done();
+ const stop=()=>{if(end)return;end=true;removeEventListener('pointerdown',stop,true);removeEventListener('keydown',stop,true);done()};addEventListener('pointerdown',stop,true);addEventListener('keydown',stop,true);
+ list.forEach((e,i)=>fly.push({e,at:i*55,x:parseFloat(e.style.left),y:parseFloat(e.style.top),vx:(Math.random()<.5?-1:1)*(2+Math.random()*4),vy:-Math.random()*6,on:false}));
+ const step=t=>{if(end)return;if(t0==null)t0=t;const n=t-t0;let live=0;for(const f of fly){if(n<f.at){live++;continue}if(!f.on){f.on=true;f.e.style.transition='none';f.e.style.zIndex=2000}if(f.x<-200||f.x>b.width+200)continue;live++;f.vy+=.55;f.x+=f.vx;f.y+=f.vy;const floor=b.height-f.e.offsetHeight;if(f.y>floor){f.y=floor;f.vy*=-.72}f.e.style.left=f.x+'px';f.e.style.top=f.y+'px'}if(live&&n<6500)requestAnimationFrame(step);else stop()};requestAnimationFrame(step)};
+/* everything that can go home, goes home */
+T.home=()=>{const q=g(),A=G.AT[q.k];if(!A.home||q.k==='spider')return;let n=0;const go=()=>{const a=[...(A.waste!=null?[A.waste]:[]),...(A.cells||[]),...A.cols].find(p=>{const x=q.p[p];return x.length&&!q.dn.includes(x.at(-1))&&G.can(q,p,x.length-1,A.home[G.suit(x.at(-1))])});if(a==null){if(!n){Sound.no();U.say('Nobody is ready to go home just yet.')}return}n++;T.play({a,i:q.p[a].length-1,b:A.home[G.suit(q.p[a].at(-1))]},true);timer=setTimeout(go,120)};go()};
+$('cards').addEventListener('contextmenu',e=>{if(!U.on())return;e.preventDefault();T.home()});
+T.els=els;T.loc=loc;return T}})();
