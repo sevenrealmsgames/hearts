@@ -52,9 +52,17 @@ G.play=(g,m)=>{const A=G.AT[g.k],o=[];let met=null,home=0;const flip=p=>{const t
 G.undo=g=>{const s=g.steps.pop();if(!s)return null;for(const q of s.o.slice().reverse()){if(q.length===1)g.dn.push(q[0]);else{const x=g.p[q[1]].splice(g.p[q[1]].length-q[2],q[2]);if(q[3])x.reverse();g.p[q[0]].push(...x)}}return s};
 G.left=g=>{const A=G.AT[g.k];return A.spots?A.spots.filter(i=>g.p[i].length).length:(g.k==='spider'?104:52)-A.home.reduce((n,h)=>n+g.p[h].length,0)};
 G.won=g=>G.left(g)===0;
-/* Nothing left to try? (The player can always take moves back, or call it a day before this) */
+/* The shortest way, by any moves at all, to turn a card over, send somebody home or use a card from the pack. Cards may come back out of their home for it.
+   null: we looked everywhere and there is none. undefined: too much to look through, so we can't say */
+const pack=(g,m)=>G.AT[g.k].stock===0&&(m.a===0||!!m.all);
+G.way=(g,limit=1200,ms=40)=>{const A=G.AT[g.k],t0=Date.now(),down=g.dn.length,left=G.left(g),id=x=>(A.cells?A.cells.map(i=>x.p[i].join()).sort():[x.p[0].length,A.waste?x.p[1].length:0]).concat(A.spots?A.spots.map(i=>x.p[i].length):A.cols.map(i=>x.p[i].join()).sort()).join(';');
+ const seen=new Set([id(g)]),Q=[{g:copy(g)}];for(let n=0;n<Q.length;n++){if(n>=limit||!(n&15)&&Date.now()-t0>ms)return;const x=Q[n],mv=G.moves(x.g).filter(m=>g.k!=='spider'||!pack(g,m));
+  if(A.home&&g.k!=='spider')for(const a of A.home)for(const b of[...A.cols,...(A.cells||[])]){const i=x.g.p[a].length-1;if(G.can(x.g,a,i,b))mv.push({a,i,b})}
+  for(const m of mv){const c=copy(x.g);G.play(c,m);const q={g:c,m,up:x};if(c.dn.length<down||G.left(c)<left||g.k==='klondike'&&m.a===1&&!m.all){const o=[];for(let y=q;y.up;y=y.up)o.push(y.m);return o.reverse()}const k=id(c);if(!seen.has(k)){seen.add(k);Q.push(q)}}}
+ return null};
+/* Nothing left to try? Only said when it is certain. (The player can always take moves back, or call it a day before this) */
 G.stuck=g=>{if(G.won(g))return false;const A=G.AT[g.k];if(g.k==='pyramid'){const s=A.spots.filter(i=>g.p[i].length&&G.open(g,i)).map(i=>rank(top(g.p[i]))),d=[...g.p[0],...g.p[1]].map(rank);return!s.some((r,i)=>r===12||d.includes(11-r)||s.some((q,j)=>j>i&&q+r===11))&&!s.includes(12)}
- const m=G.moves(g,true);if(g.k==='klondike'){if(m.some(q=>q.a>1))return false;const d=[...g.p[0],...g.p[1]],c=g.lv===1?d:d.filter((_,i)=>true);return!c.some(x=>g.p[A.home[suit(x)]].length===rank(x)||A.cols.some(t=>g.p[t].length?fits(g,x,top(g.p[t])):rank(x)===12))}return!m.length};
+ if(g.k==='peaks')return!G.moves(g).length;if(g.k==='spider'&&g.p[0].length||G.moves(g,true).some(m=>!pack(g,m)))return false;return G.way(g)===null};
 /* When every card can be seen, the rest of Klondike or FreeCell can play itself */
 G.auto=g=>{const A=G.AT[g.k];if(A.spots||g.k==='spider'||g.dn.length)return null;if(g.k==='klondike'&&(g.p[0].length||g.p[1].length>1))return null;if(g.k==='freecell'&&A.cols.some(c=>g.p[c].some((x,i)=>i&&rank(g.p[c][i-1])<rank(x))))return null;for(const a of[...(A.waste!=null?[A.waste]:[]),...(A.cells||[]),...A.cols]){const n=g.p[a].length;if(n&&G.can(g,a,n-1,A.home[suit(g.p[a][n-1])]))return{a,i:n-1,b:A.home[suit(g.p[a][n-1])]}}return null};
 /* ---- looking ahead: used to find deals that can be won, and for hints ---- */
@@ -70,7 +78,13 @@ G.look=(g,limit=4000,ms=1e9)=>{const t0=Date.now(),Q=[],up=i=>{while(i){const j=
  const seen=new Set([key(g)]),path=n=>{const o=[];for(;n.up;n=n.up)o.push(n.m);return o.reverse()};let n=0,best=null;Q.push({g:copy(g),f:0,d:0});
  while(Q.length&&n++<limit&&(n&31||Date.now()-t0<ms)){const x=pop();for(const m of G.moves(x.g,true)){const c=copy(x.g);if(!G.play(c,m))continue;c.steps=[];const k=key(c);if(seen.has(k))continue;seen.add(k);const draw=m.a===0||m.all,q={g:c,m,up:x,d:x.d+(draw?.25:1)};if(G.won(c))return{win:path(q),n};const h=far(c);q.f=h+q.d*.22;Q.push(q);up(Q.length-1);if(!best||h<best.h)best={h,q}}}
  return{win:null,first:best?path(best.q)[0]:null,n,out:!Q.length}};
-G.hint=g=>{const r=G.look(g,2500,220),m=r.win?r.win[0]:r.first;return m||G.moves(g,true)[0]||G.moves(g)[0]||null};
+/* How many times this game has already looked exactly like this */
+G.been=g=>{const c={...copy(g),steps:g.steps.slice()},now=JSON.stringify(g.p);let n=0;while(G.undo(c))if(JSON.stringify(c.p)===now)n++;return n};
+/* The next move to suggest, or null when there is nothing worth trying. A way to win, once seen, is remembered to the end, so that the next hint can't lose it again.
+   The Pyramid and the hills are small enough to look a good deal further. If no win is in sight and we keep coming back to the same cards, it looks for any way forward, and remembers that too */
+let plan=new Map;const mark=g=>g.k+g.lv+JSON.stringify(g.p),keepTo=(g,way)=>{if(plan.size>3000)plan=new Map;const c=copy(g);for(const m of way){plan.set(mark(c),m);G.play(c,m)}};
+G.hint=g=>{const at=mark(g),small=!!G.AT[g.k].spots;if(plan.has(at))return plan.get(at);const r=G.look(g,small?60000:2500,small?140:220);if(r.win){keepTo(g,r.win);return r.win[0]}const round=G.been(g)>1;if(r.first&&!round&&!(pack(g,r.first)&&G.stuck(g)))return r.first;
+ const w=G.way(g);if(w){plan=new Map;keepTo(g,w);return w[0]}if(g.k==='spider'&&g.p[0].length)return{a:0};return w===null||round?null:G.moves(g,true)[0]||G.moves(g)[0]||null};
 /* The move a tap should make: home if it can, else onto the best column */
 G.tap=(g,a,i)=>{const A=G.AT[g.k],P=g.p[a],n=P.length;if(A.spots||!n)return null;const c=[];if(A.home&&g.k!=='spider'&&i===n-1&&G.can(g,a,i,A.home[suit(P[i])]))return{a,i,b:A.home[suit(P[i])]};
  for(const b of A.cols)if(G.can(g,a,i,b)){const T=g.p[b],t=top(T);c.push([t==null?0:10+(g.k==='spider'&&same(g,P[i],t)?5:0)+T.length*.01,b])}if(A.cells&&A.cols.includes(a)&&i===n-1){const f=A.cells.find(q=>!g.p[q].length);if(f!=null)c.push([1,f])}
