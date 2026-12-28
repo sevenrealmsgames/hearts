@@ -83,7 +83,7 @@ G.been=g=>{const c={...copy(g),steps:g.steps.slice()},now=JSON.stringify(g.p);le
 /* The next move to suggest, or null when there is nothing worth trying. A way to win, once seen, is remembered to the end, so that the next hint can't lose it again.
    The Pyramid and the hills are small enough to look a good deal further. If no win is in sight and we keep coming back to the same cards, it looks for any way forward, and remembers that too */
 let plan=new Map;const mark=g=>g.k+g.lv+JSON.stringify(g.p),keepTo=(g,way)=>{if(plan.size>3000)plan=new Map;const c=copy(g);for(const m of way){plan.set(mark(c),m);G.play(c,m)}};
-G.hint=g=>{const at=mark(g),small=!!G.AT[g.k].spots;if(plan.has(at))return plan.get(at);const r=G.look(g,small?60000:2500,small?140:220);if(r.win){keepTo(g,r.win);return r.win[0]}const round=G.been(g)>1;if(r.first&&!round&&!(pack(g,r.first)&&G.stuck(g)))return r.first;
+G.hint=g=>{const at=mark(g),small=!!G.AT[g.k].spots;if(plan.has(at))return plan.get(at);const r=G.look(g,small?60000:2500,small?140:220);if(r.win){keepTo(g,r.win);return r.win[0]}const round=G.been(g)>1;if(r.first&&!round&&!G.stuck(g))return r.first;
  const w=G.way(g);if(w){plan=new Map;keepTo(g,w);return w[0]}if(g.k==='spider'&&g.p[0].length)return{a:0};return w===null||round?null:G.moves(g,true)[0]||G.moves(g)[0]||null};
 /* The move a tap should make: home if it can, else onto the best column */
 G.tap=(g,a,i)=>{const A=G.AT[g.k],P=g.p[a],n=P.length;if(A.spots||!n)return null;const c=[];if(A.home&&g.k!=='spider'&&i===n-1&&G.can(g,a,i,A.home[suit(P[i])]))return{a,i,b:A.home[suit(P[i])]};
